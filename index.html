@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Parv Verma — Online Compiler</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<!-- Favicon: inline SVG matching the header logo (⚡) -->
+<link rel="icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23000'/><stop offset='1' stop-color='%23555'/></linearGradient></defs><rect width='100%25' height='100%25' rx='8' fill='url(%23g)'/><text x='50%25' y='50%25' font-size='36' text-anchor='middle' dominant-baseline='central' fill='%23fff' font-family='sans-serif'>⚡</text></svg>">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    /* Light theme (default) */
+    --bg: #ffffff;
+    --surface: #f7f7f7;
+    --surface2: #efefef;
+    --border: #e6e6e6;
+    --accent: #000000;
+    --accent2: #555555;
+    /* Keep semantic colors for status indicators */
+    --green: #16a34a;
+    --red: #ef4444;
+    --yellow: #f59e0b;
+    --text: #111111;
+    --text-dim: #666666;
+    --text-bright: #000000;
+    --glow: none;
+  }
+
+  /* Dark theme overrides (apply by setting `data-theme="dark"` on <html> or <body>) */
+  [data-theme="dark"] {
+    --bg: #0b0b0d;
+    --surface: #0f1113;
+    --surface2: #121316;
+    --border: #202225;
+    --accent: #e6e6e6;
+    --accent2: #bdbdbd;
+    --green: #22c55e;
+    --red: #ff6b6b;
+    --yellow: #fbbf24;
+    --text: #e6e6e6;
+    --text-dim: #9aa3ad;
+    --text-bright: #fff;
+    --glow: 0 0 12px rgba(255,255,255,0.04);
+  }
+  /* Make header dark/contrast in dark theme */
+  [data-theme="dark"] header {
+    background: #000000 !important;
+    color: #ffffff !important;
+    border-bottom-color: #111111 !important;
+  }
+  [data-theme="dark"] header .logo { color: var(--text-bright); }
+  [data-theme="dark"] .header-actions .theme-toggle { color: var(--text-bright); border-color: #222; }
+  /* Logo background in dark mode: white */
+  [data-theme="dark"] .logo-icon { background: #ffffff; color: #000000; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* Subtle grid bg */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.02) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.02) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* HEADER */
+  header {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    height: 52px;
+    background: rgba(236, 237, 240, 0.95);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(10px);
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 18px;
+    letter-spacing: -0.5px;
+    color: var(--text-bright);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .logo-icon {
+    width: 28px; height: 28px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+  }
+
+  /* Small animated solar system displayed in the header */
+  .solar-system {
+    width: 64px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-left: 10px;
+    transform-origin: center;
+  }
+
+  .orbit {
+    position: relative;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid rgba(0,0,0,0.06);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: rotate 8s linear infinite;
+  }
+
+  .orbit.small { width: 20px; height: 20px; animation-duration: 4s; }
+  .orbit.large { width: 44px; height: 44px; animation-duration: 12s; border-width: 0.8px; }
+
+  .sun { width: 8px; height: 8px; border-radius: 50%; background: #ffd54f; box-shadow: 0 0 8px rgba(255,213,79,0.7); }
+
+  .planet {
+    position: absolute;
+    top: 50%; left: 100%;
+    width: 6px; height: 6px; border-radius: 50%;
+    transform: translate(-50%, -50%);
+  }
+
+  .planet.mercury { background: #cbd5e1; width:4px; height:4px; }
+  .planet.venus { background: #f59e0b; }
+  .planet.earth { background: #38bdf8; box-shadow: 0 0 6px rgba(56,189,248,0.4); }
+
+  @keyframes rotate { to { transform: rotate(360deg); } }
+
+  /* Make solar system subtle in dark mode (brighter planets) */
+  [data-theme="dark"] .orbit { border-color: rgba(255,255,255,0.06); }
+  [data-theme="dark"] .planet.mercury { background: #e6eef6; }
+  [data-theme="dark"] .planet.venus { background: #ffd166; }
+  [data-theme="dark"] .planet.earth { background: #93c5fd; box-shadow: 0 0 8px rgba(147,197,253,0.45); }
+
+  .logo span { color: var(--accent); }
+
+  /* LANG TABS */
+  .lang-tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 3px;
+  }
+
+  .lang-tab {
+    padding: 5px 16px;
+    border-radius: 5px;
+    border: none;
+    background: transparent;
+    color: var(--text-dim);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+
+  .lang-tab:hover { color: var(--text); background: var(--surface2); }
+
+  .lang-tab.active {
+    background: var(--surface2);
+    color: var(--accent);
+    box-shadow: 0 0 12px rgba(0,229,255,0.1);
+  }
+
+  .lang-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+  }
+
+  .py .lang-dot { background: #3b82f6; }
+  .cpp .lang-dot { background: #06b6d4; }
+  .java .lang-dot { background: #f59e0b; }
+
+  .lang-tab.active .lang-dot { box-shadow: 0 0 6px currentColor; }
+  .lang-tab.active.py .lang-dot { box-shadow: 0 0 6px #3b82f6; }
+  .lang-tab.active.cpp .lang-dot { box-shadow: 0 0 6px #06b6d4; }
+  .lang-tab.active.java .lang-dot { box-shadow: 0 0 6px #f59e0b; }
+
+  /* HEADER ACTIONS */
+  .header-actions { display: flex; align-items: center; gap: 10px; }
+
+  .btn-run {
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 20px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+  }
+
+  .btn-run:hover { background: var(--accent2); box-shadow: none; transform: translateY(-1px); }
+  .btn-run:active { transform: translateY(0); }
+  .btn-run:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  .btn-clear {
+    padding: 7px 14px;
+    background: transparent;
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-clear:hover { color: var(--text); border-color: var(--text-dim); }
+
+  /* Theme toggle button */
+  .theme-toggle {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+
+  .theme-toggle:hover { color: var(--text); border-color: var(--text-dim); }
+
+  /* MAIN LAYOUT */
+  main {
+    flex: 1;
+    display: flex;
+    overflow: hidden;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* EDITOR PANEL */
+  .editor-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border-right: 1px solid var(--border);
+  }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 16px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    font-size: 10px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .panel-header .dots { display: flex; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .dot-r { background: #ff5f57; }
+  .dot-y { background: #ffbd2e; }
+  .dot-g { background: #28ca41; }
+
+  .editor-wrapper {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+  }
+
+  /* Line numbers */
+  .line-numbers {
+    width: 48px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 16px 0;
+    overflow: hidden;
+    flex-shrink: 0;
+    user-select: none;
+  }
+
+  .line-num {
+    display: block;
+    text-align: right;
+    padding-right: 12px;
+    font-size: 13px;
+    line-height: 21px;
+    color: var(--text-dim);
+    opacity: 0.5;
+  }
+
+  .editor-area {
+    flex: 1;
+    position: relative;
+  }
+
+  textarea#code {
+    position: absolute;
+    inset: 0;
+    width: 100%; height: 100%;
+  background: transparent;
+  color: var(--text);
+    caret-color: var(--accent);
+    border: none;
+    outline: none;
+    resize: none;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    line-height: 21px;
+    padding: 16px;
+    tab-size: 4;
+    z-index: 2;
+  }
+
+  pre#highlight {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    padding: 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    line-height: 21px;
+    color: var(--text);
+    white-space: pre;
+    overflow: auto;
+    pointer-events: none;
+    z-index: 1;
+   /* Hidden by default to avoid duplicate text rendering behind the textarea
+     Enable if you want syntax-highlighted view by removing this rule */
+   display: none;
+  }
+
+  /* RIGHT PANEL */
+  .right-panel {
+    width: 420px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  /* STDIN */
+  .stdin-section {
+    border-bottom: 1px solid var(--border);
+  }
+
+  .stdin-section .panel-header { cursor: pointer; user-select: none; }
+  .stdin-section .panel-header:hover { color: var(--text); }
+
+  .stdin-toggle { font-size: 9px; }
+
+  textarea#stdin {
+    width: 100%;
+    height: 160px;
+    background: var(--surface);
+    color: var(--text);
+    border: none;
+    outline: none;
+    resize: none;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    line-height: 18px;
+    padding: 12px 16px;
+    transition: height 0.2s;
+  }
+
+  textarea#stdin.collapsed { height: 0; padding: 0; }
+
+  /* OUTPUT */
+  .output-section {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .output-body {
+    flex: 1;
+    padding: 16px;
+    overflow-y: auto;
+    font-size: 12.5px;
+    line-height: 19px;
+    background: var(--bg);
+  }
+
+  .output-placeholder {
+    color: var(--text-dim);
+    font-size: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    gap: 10px;
+    text-align: center;
+  }
+
+  .output-placeholder .big-icon { font-size: 36px; opacity: 0.3; }
+
+  .output-stdout { color: var(--text); white-space: pre-wrap; word-break: break-all; }
+  .output-stderr { color: var(--red); white-space: pre-wrap; word-break: break-all; }
+  .output-compile-err { color: var(--yellow); white-space: pre-wrap; word-break: break-all; }
+
+  .status-bar {
+    padding: 6px 16px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 10px;
+    color: var(--text-dim);
+  }
+
+  .status-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--text-dim);
+    flex-shrink: 0;
+  }
+
+  .status-dot.success { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .status-dot.error { background: var(--red); box-shadow: 0 0 6px var(--red); }
+  .status-dot.running { background: var(--accent); box-shadow: 0 0 6px var(--accent); animation: pulse 0.8s infinite; }
+
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  .status-text { flex: 1; }
+  .status-time { color: var(--text-dim); font-size: 9px; }
+
+  /* SPINNER */
+  .spinner {
+    width: 12px; height: 12px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+    display: none;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .btn-run .spinner { border-color: rgba(0,0,0,0.2); border-top-color: #000; }
+
+  /* Dark theme: use white run button for high contrast */
+  [data-theme="dark"] .btn-run { background: #ffffff; color: #000000; }
+  [data-theme="dark"] .btn-run:hover { background: #f3f4f6; }
+  [data-theme="dark"] .btn-run .spinner { border-color: rgba(0,0,0,0.12); border-top-color: #000; }
+
+  /* Small UI animations */
+  @keyframes float { 0% { transform: translateY(0); } 50% { transform: translateY(-4px); } 100% { transform: translateY(0); } }
+  .logo-icon { animation: float 3.5s ease-in-out infinite; transform-origin: center; }
+
+  @keyframes gridShift { from { background-position: 0 0; } to { background-position: 40px 40px; } }
+  body::before { animation: gridShift 20s linear infinite; }
+
+  .lang-tab { transition: transform 180ms ease, background 180ms ease, color 180ms ease; }
+  .lang-tab.active { transform: translateY(-3px); }
+
+  .btn-run { transition: transform 120ms ease, box-shadow 120ms ease; }
+  .btn-run:active { transform: translateY(1px) scale(0.99); }
+
+  .output-placeholder .big-icon { animation: pop 1.6s ease-in-out infinite; opacity: 0.28; }
+  @keyframes pop { 0% { transform: scale(1); } 50% { transform: scale(1.08); } 100% { transform: scale(1); } }
+
+  /* subtle entrance for header and panels */
+  body.ready header { transform: translateY(-6px); opacity: 0; animation: headerIn 420ms ease forwards 120ms; }
+  @keyframes headerIn { to { transform: translateY(0); opacity: 1; } }
+  body.ready .editor-panel, body.ready .right-panel { opacity: 0; transform: translateY(6px); animation: panelIn 420ms ease forwards 200ms; }
+  @keyframes panelIn { to { transform: translateY(0); opacity: 1; } }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-dim); }
+
+  /* RESIZE HANDLE */
+  .resize-handle {
+    width: 4px;
+    background: var(--border);
+    cursor: col-resize;
+    flex-shrink: 0;
+    transition: background 0.2s;
+    position: relative;
+  }
+  .resize-handle:hover, .resize-handle.dragging { background: var(--accent); }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-size: 12px;
+    color: var(--text);
+    z-index: 100;
+    transform: translateY(60px);
+    opacity: 0;
+    transition: all 0.3s;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  /* MEMORY/TIME STATS */
+  .exec-stats {
+    display: flex;
+    gap: 16px;
+    padding: 8px 16px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    font-size: 10px;
+    color: var(--text-dim);
+  }
+
+  .stat { display: flex; align-items: center; gap: 5px; }
+  .stat-val { color: var(--text); }
+
+  /* SYNTAX COLORS */
+  .kw { color: #c792ea; }
+  .str { color: #c3e88d; }
+  .num { color: #f78c6c; }
+  .cmt { color: #546e7a; font-style: italic; }
+  .fn { color: #82aaff; }
+  .type { color: #ffcb6b; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">⚡</div>
+    Parv <span>Verma</span>
+    <div class="solar-system" aria-hidden="true">
+      <div class="orbit small">
+        <div class="sun"></div>
+        <div class="planet mercury"></div>
+      </div>
+      <div class="orbit">
+        <div class="planet venus"></div>
+      </div>
+      <div class="orbit large">
+        <div class="planet earth"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="lang-tabs">
+    <button class="lang-tab py active" onclick="setLang('python')" id="tab-python">
+      <span class="lang-dot"></span> Python
+    </button>
+    <button class="lang-tab cpp" onclick="setLang('cpp')" id="tab-cpp">
+      <span class="lang-dot"></span> C++
+    </button>
+    <button class="lang-tab java" onclick="setLang('java')" id="tab-java">
+      <span class="lang-dot"></span> Java
+    </button>
+  </div>
+
+  <div class="header-actions">
+    <button class="theme-toggle" id="themeToggle" title="Toggle theme" onclick="toggleTheme()">🌙</button>
+    <button class="btn-clear" onclick="clearAll()">Clear</button>
+    <button class="btn-run" id="runBtn" onclick="runCode()">
+      <span class="spinner" id="spinner"></span>
+      <span id="runText">▶ Run</span>
+    </button>
+  </div>
+</header>
+
+<main>
+  <div class="editor-panel" id="editorPanel">
+    <div class="panel-header">
+      <div class="dots">
+        <div class="dot dot-r"></div>
+        <div class="dot dot-y"></div>
+        <div class="dot dot-g"></div>
+      </div>
+      <span id="fileLabel">main.py</span>
+      <span style="font-size:9px;" id="cursorPos">Ln 1, Col 1</span>
+    </div>
+    <div class="editor-wrapper">
+      <div class="line-numbers" id="lineNumbers">
+        <span class="line-num">1</span>
+      </div>
+      <div class="editor-area">
+        <pre id="highlight"></pre>
+        <textarea id="code" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"
+          placeholder="# Write your code here..."
+          onkeydown="handleKey(event)"
+          oninput="onCodeInput()"
+          onscroll="syncScroll()"
+          onkeyup="updateCursor()"
+          onclick="updateCursor()"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="resize-handle" id="resizeHandle"></div>
+
+  <div class="right-panel" id="rightPanel">
+    <div class="stdin-section">
+      <div class="panel-header" onclick="toggleStdin()">
+        <span>Standard Input (stdin)</span>
+        <span class="stdin-toggle" id="stdinToggle">▲ COLLAPSE</span>
+      </div>
+      <textarea id="stdin" placeholder="Provide input for your program here..."></textarea>
+    </div>
+
+    <div class="output-section">
+      <div class="panel-header">
+        <span>Output</span>
+        <span id="langBadge" style="color:var(--accent);font-size:9px;">PYTHON 3</span>
+      </div>
+      <div class="output-body" id="outputBody">
+        <div class="output-placeholder" id="placeholder">
+          <div class="big-icon">⚡</div>
+          <div>Press <strong style="color:var(--text)">▶ Run</strong> to execute</div>
+          <div style="opacity:0.5">Powered by Judge0</div>
+        </div>
+      </div>
+      <div class="exec-stats" id="execStats" style="display:none">
+        <div class="stat">⏱ Time: <span class="stat-val" id="statTime">—</span></div>
+        <div class="stat">💾 Memory: <span class="stat-val" id="statMem">—</span></div>
+        <div class="stat">📤 Exit: <span class="stat-val" id="statExit">—</span></div>
+      </div>
+      <div class="status-bar">
+        <div class="status-dot" id="statusDot"></div>
+        <span class="status-text" id="statusText">Ready</span>
+        <span class="status-time" id="statusTime"></span>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── LANGUAGE CONFIG ───────────────────────────────────────────────
+const LANG_CONFIG = {
+  python: {
+    id: 71,
+    label: 'main.py',
+    badge: 'PYTHON 3',
+    tabClass: 'py',
+    placeholder: `# Python Example
+print("Hello World in Python")
+`,
+    keywords: ['def','class','if','elif','else','for','while','return','import','from','as','pass','break','continue','lambda','try','except','finally','with','yield','raise','assert','global','nonlocal','del','in','not','and','or','is','True','False','None','print','range','len','type','int','str','float','list','dict','set','tuple'],
+  },
+  cpp: {
+    id: 54,
+    label: 'main.cpp',
+    badge: 'C++ 17',
+    tabClass: 'cpp',
+    placeholder: `#include <iostream>
+#include <vector>
+using namespace std;
+
+int main() {
+    cout << "Hello World in C++" << endl;
+    return 0;
+}
+`,
+    keywords: ['int','float','double','char','bool','void','long','short','unsigned','const','auto','static','class','struct','public','private','protected','return','if','else','for','while','do','break','continue','new','delete','namespace','using','include','cout','cin','endl','vector','string','true','false','nullptr','template','typename'],
+  },
+  java: {
+    id: 62,
+    label: 'Main.java',
+    badge: 'JAVA 11',
+    tabClass: 'java',
+    placeholder: `import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("Hello World in Java");
+    }
+}
+`,
+    keywords: ['public','private','protected','class','interface','extends','implements','static','final','void','int','float','double','char','boolean','long','short','byte','return','if','else','for','while','do','break','continue','new','import','package','try','catch','finally','throw','throws','super','this','null','true','false','String','System','out','println','print','ArrayList','List','Map','HashMap','Arrays'],
+  }
+};
+
+let currentLang = 'python';
+let stdinOpen = true;
+// Per-language editor contents to preserve user code when switching tabs
+const LANG_CONTENT = { python: '', cpp: '', java: '' };
+
+// ─── INIT ──────────────────────────────────────────────────────────
+function init() {
+  setLang('python', true);
+  setupResize();
+  // trigger entrance animations
+  setTimeout(() => document.body.classList.add('ready'), 80);
+}
+
+function setLang(lang, force = false) {
+  if (lang === currentLang && !force) return;
+
+  const prevLang = currentLang;
+  const cfg = LANG_CONFIG[lang];
+
+  // Save current editor content for previous language
+  const ta = document.getElementById('code');
+  if (prevLang) LANG_CONTENT[prevLang] = ta.value;
+
+  currentLang = lang;
+
+  // Update tabs
+  document.querySelectorAll('.lang-tab').forEach(t => t.classList.remove('active'));
+  const tabEl = document.getElementById('tab-' + lang);
+  if (tabEl) tabEl.classList.add('active');
+
+  // Update labels
+  document.getElementById('fileLabel').textContent = cfg.label;
+  document.getElementById('langBadge').textContent = cfg.badge;
+
+  // Load preserved content or placeholder
+  const saved = LANG_CONTENT[lang];
+  if (saved && !force) {
+    ta.value = saved;
+  } else {
+    ta.value = cfg.placeholder;
+  }
+
+  onCodeInput();
+  highlight();
+}
+
+// ─── EDITOR ────────────────────────────────────────────────────────
+function onCodeInput() {
+  updateLineNumbers();
+  highlight();
+  updateCursor();
+}
+
+function updateLineNumbers() {
+  const code = document.getElementById('code').value;
+  const lines = code.split('\n').length;
+  const container = document.getElementById('lineNumbers');
+  let html = '';
+  for (let i = 1; i <= lines; i++) html += `<span class="line-num">${i}</span>`;
+  container.innerHTML = html;
+}
+
+function highlight() {
+  const code = document.getElementById('code').value;
+  const pre = document.getElementById('highlight');
+  pre.innerHTML = syntaxHighlight(code, currentLang) + '\n';
+}
+
+function syntaxHighlight(code, lang) {
+  const cfg = LANG_CONFIG[lang];
+  // Escape HTML
+  let escaped = code
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+
+  // Comments
+  if (lang === 'python') {
+    escaped = escaped.replace(/(#[^\n]*)/g, '<span class="cmt">$1</span>');
+  } else {
+    escaped = escaped.replace(/(\/\/[^\n]*)/g, '<span class="cmt">$1</span>');
+    escaped = escaped.replace(/(\/\*[\s\S]*?\*\/)/g, '<span class="cmt">$1</span>');
+  }
+
+  // Strings
+  escaped = escaped.replace(/("""[\s\S]*?"""|'''[\s\S]*?'''|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')/g, '<span class="str">$1</span>');
+
+  // Numbers
+  escaped = escaped.replace(/\b(\d+(?:\.\d+)?)\b/g, '<span class="num">$1</span>');
+
+  // Keywords
+  const kwRegex = new RegExp(`\\b(${cfg.keywords.join('|')})\\b`, 'g');
+  escaped = escaped.replace(kwRegex, '<span class="kw">$1</span>');
+
+  // Function calls
+  escaped = escaped.replace(/\b([a-zA-Z_]\w*)\s*(?=\()/g, '<span class="fn">$1</span>');
+
+  return escaped;
+}
+
+function syncScroll() {
+  const ta = document.getElementById('code');
+  const pre = document.getElementById('highlight');
+  const ln = document.getElementById('lineNumbers');
+  pre.scrollTop = ta.scrollTop;
+  pre.scrollLeft = ta.scrollLeft;
+  ln.scrollTop = ta.scrollTop;
+}
+
+function handleKey(e) {
+  const ta = e.target;
+  const pairs = { '(': ')', '[': ']', '{': '}', '"': '"', "'": "'", '`': '`' };
+  const closing = { ')': '(', ']': '[', '}': '{', '"': '"', "'": "'", '`': '`' };
+
+  // Auto-pair opening characters
+  if (pairs[e.key]) {
+    e.preventDefault();
+    const start = ta.selectionStart;
+    const end = ta.selectionEnd;
+    const open = e.key;
+    const close = pairs[e.key];
+    const selected = ta.value.substring(start, end);
+    if (start !== end) {
+      // Wrap selection
+      ta.value = ta.value.substring(0, start) + open + selected + close + ta.value.substring(end);
+      ta.selectionStart = start + 1;
+      ta.selectionEnd = end + 1;
+    } else {
+      // Insert pair and place cursor between
+      ta.value = ta.value.substring(0, start) + open + close + ta.value.substring(end);
+      ta.selectionStart = ta.selectionEnd = start + 1;
+    }
+    onCodeInput();
+    return;
+  }
+
+  // If typing a closing char and the next char is the same, skip over it
+  if (Object.keys(closing).includes(e.key)) {
+    const start = ta.selectionStart;
+    const nextChar = ta.value[start];
+    if (nextChar === e.key) {
+      e.preventDefault();
+      ta.selectionStart = ta.selectionEnd = start + 1;
+      return;
+    }
+  }
+
+  // Backspace: remove pair if directly adjacent
+  if (e.key === 'Backspace') {
+    const start = ta.selectionStart;
+    const prev = ta.value[start - 1];
+    const next = ta.value[start];
+    if (prev && next && pairs[prev] === next) {
+      e.preventDefault();
+      ta.value = ta.value.substring(0, start - 1) + ta.value.substring(start + 1);
+      ta.selectionStart = ta.selectionEnd = start - 1;
+      onCodeInput();
+      return;
+    }
+  }
+
+  // Tab handling
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    const start = ta.selectionStart;
+    const end = ta.selectionEnd;
+    ta.value = ta.value.substring(0, start) + '    ' + ta.value.substring(end);
+    ta.selectionStart = ta.selectionEnd = start + 4;
+    onCodeInput();
+  }
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    const start = ta.selectionStart;
+    const lineStart = ta.value.lastIndexOf('\n', start - 1) + 1;
+    const currentLine = ta.value.substring(lineStart, start);
+    const indent = currentLine.match(/^(\s*)/)[1];
+    let extra = '';
+    if (/[:{]\s*$/.test(currentLine.trim())) extra = '    ';
+    const newline = '\n' + indent + extra;
+    ta.value = ta.value.substring(0, start) + newline + ta.value.substring(ta.selectionEnd);
+    ta.selectionStart = ta.selectionEnd = start + newline.length;
+    onCodeInput();
+  }
+}
+
+function updateCursor() {
+  const ta = document.getElementById('code');
+  const text = ta.value.substring(0, ta.selectionStart);
+  const lines = text.split('\n');
+  const ln = lines.length;
+  const col = lines[lines.length - 1].length + 1;
+  document.getElementById('cursorPos').textContent = `Ln ${ln}, Col ${col}`;
+}
+
+// ─── STDIN TOGGLE ──────────────────────────────────────────────────
+function toggleStdin() {
+  stdinOpen = !stdinOpen;
+  const ta = document.getElementById('stdin');
+  const toggle = document.getElementById('stdinToggle');
+  ta.classList.toggle('collapsed', !stdinOpen);
+  toggle.textContent = stdinOpen ? '▲ COLLAPSE' : '▼ EXPAND';
+}
+
+// ─── RUN CODE ──────────────────────────────────────────────────────
+async function runCode() {
+  const code = document.getElementById('code').value.trim();
+  if (!code) { showToast('Write some code first!'); return; }
+
+  const btn = document.getElementById('runBtn');
+  const spinner = document.getElementById('spinner');
+  const runText = document.getElementById('runText');
+  
+  btn.disabled = true;
+  spinner.style.display = 'block';
+  runText.textContent = 'Running...';
+  
+  setStatus('running', 'Compiling and executing...');
+  
+  const outputBody = document.getElementById('outputBody');
+  outputBody.innerHTML = `<div style="color:var(--text-dim);font-size:12px;padding:8px 0;">
+    <span style="color:var(--accent)">▶</span> Submitting to Judge0...
+  </div>`;
+  document.getElementById('execStats').style.display = 'none';
+
+  const stdin = document.getElementById('stdin').value;
+  const langId = LANG_CONFIG[currentLang].id;
+
+  try {
+    // Submit
+    const submitRes = await fetch('https://judge0-ce.p.rapidapi.com/submissions?base64_encoded=false&wait=false', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-RapidAPI-Key': 'SIGN-UP-FOR-FREE-KEY',
+        'X-RapidAPI-Host': 'judge0-ce.p.rapidapi.com'
+      },
+      body: JSON.stringify({
+        language_id: langId,
+        source_code: code,
+        stdin: stdin
+      })
+    });
+
+    if (!submitRes.ok) {
+      // Fallback: use public judge0 instance
+      throw new Error('rapidapi');
+    }
+
+    const { token } = await submitRes.json();
+    
+    // Poll for result
+    let result;
+    for (let i = 0; i < 20; i++) {
+      await sleep(1000);
+      const res = await fetch(`https://judge0-ce.p.rapidapi.com/submissions/${token}?base64_encoded=false`, {
+        headers: {
+          'X-RapidAPI-Key': 'SIGN-UP-FOR-FREE-KEY',
+          'X-RapidAPI-Host': 'judge0-ce.p.rapidapi.com'
+        }
+      });
+      result = await res.json();
+      if (result.status?.id > 2) break;
+    }
+
+    displayResult(result);
+
+  } catch(err) {
+    // Try fallback public instance
+    try {
+      await runWithPublicJudge0(code, langId, stdin);
+    } catch(err2) {
+      showApiKeyNotice();
+    }
+  } finally {
+    btn.disabled = false;
+    spinner.style.display = 'none';
+    runText.textContent = '▶ Run';
+  }
+}
+
+async function runWithPublicJudge0(code, langId, stdin) {
+  const submitRes = await fetch('https://ce.judge0.com/submissions?base64_encoded=false&wait=false', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ language_id: langId, source_code: code, stdin })
+  });
+
+  if (!submitRes.ok) throw new Error('failed');
+  const { token } = await submitRes.json();
+
+  let result;
+  for (let i = 0; i < 20; i++) {
+    await sleep(1200);
+    const res = await fetch(`https://ce.judge0.com/submissions/${token}?base64_encoded=false`);
+    result = await res.json();
+    if (result.status?.id > 2) break;
+  }
+
+  displayResult(result);
+}
+
+function displayResult(result) {
+  const outputBody = document.getElementById('outputBody');
+  const statusId = result.status?.id;
+  const statusDesc = result.status?.description || 'Unknown';
+
+  let html = '';
+  
+  if (result.compile_output) {
+    html += `<div style="margin-bottom:8px;padding:8px;background:rgba(255,215,42,0.05);border-left:2px solid var(--yellow);border-radius:2px;">
+      <div style="color:var(--yellow);font-size:10px;margin-bottom:4px;text-transform:uppercase;letter-spacing:1px;">Compilation Error</div>
+      <div class="output-compile-err">${esc(result.compile_output)}</div>
+    </div>`;
+  }
+
+  if (result.stdout) {
+    html += `<div class="output-stdout">${esc(result.stdout)}</div>`;
+  }
+
+  if (result.stderr) {
+    html += `<div style="margin-top:8px;padding:8px;background:rgba(255,71,87,0.05);border-left:2px solid var(--red);border-radius:2px;">
+      <div style="color:var(--red);font-size:10px;margin-bottom:4px;text-transform:uppercase;letter-spacing:1px;">Runtime Error</div>
+      <div class="output-stderr">${esc(result.stderr)}</div>
+    </div>`;
+  }
+
+  if (!result.stdout && !result.stderr && !result.compile_output) {
+    html += `<div style="color:var(--text-dim);font-size:12px;">(No output)</div>`;
+  }
+
+  outputBody.innerHTML = html;
+
+  // Stats
+  if (result.time || result.memory) {
+    document.getElementById('execStats').style.display = 'flex';
+    document.getElementById('statTime').textContent = result.time ? result.time + 's' : '—';
+    document.getElementById('statMem').textContent = result.memory ? Math.round(result.memory / 1024) + ' KB' : '—';
+    document.getElementById('statExit').textContent = result.exit_code ?? '—';
+  }
+
+  const success = statusId === 3;
+  const hasErr = result.stderr || result.compile_output;
+  setStatus(success && !hasErr ? 'success' : 'error', statusDesc, new Date().toLocaleTimeString());
+}
+
+function showApiKeyNotice() {
+  const outputBody = document.getElementById('outputBody');
+  outputBody.innerHTML = `
+    <div style="padding:16px;background:rgba(0,229,255,0.05);border:1px solid rgba(0,229,255,0.2);border-radius:8px;line-height:22px;">
+      <div style="color:var(--accent);font-weight:700;margin-bottom:12px;font-size:13px;">🔌 API Configuration Needed</div>
+      <div style="color:var(--text);font-size:12px;margin-bottom:12px;">
+        To run code, you need a free Judge0 API key. Here's how to get one:
+      </div>
+      <div style="color:var(--text-dim);font-size:11px;line-height:20px;">
+        <span style="color:var(--green)">1.</span> Visit <a href="https://rapidapi.com/judge0-official/api/judge0-ce" target="_blank" style="color:var(--accent);text-decoration:none;">rapidapi.com/judge0-official/api/judge0-ce</a><br>
+        <span style="color:var(--green)">2.</span> Sign up for a free account (500 req/day free)<br>
+        <span style="color:var(--green)">3.</span> Subscribe to the free tier<br>
+        <span style="color:var(--green)">4.</span> Copy your API key<br>
+        <span style="color:var(--green)">5.</span> Replace <code style="color:var(--yellow)">'SIGN-UP-FOR-FREE-KEY'</code> in this file's JS
+      </div>
+      <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);color:var(--text-dim);font-size:10px;">
+        Alternatively, use <a href="https://ce.judge0.com" target="_blank" style="color:var(--accent);text-decoration:none;">ce.judge0.com</a> (public instance, rate-limited)
+      </div>
+    </div>
+  `;
+  setStatus('error', 'API key required');
+  document.getElementById('runBtn').disabled = false;
+  document.getElementById('spinner').style.display = 'none';
+  document.getElementById('runText').textContent = '▶ Run';
+}
+
+function setStatus(type, text, time) {
+  const dot = document.getElementById('statusDot');
+  dot.className = 'status-dot ' + type;
+  document.getElementById('statusText').textContent = text;
+  document.getElementById('statusTime').textContent = time || '';
+}
+
+function clearAll() {
+  document.getElementById('code').value = LANG_CONFIG[currentLang].placeholder;
+  document.getElementById('outputBody').innerHTML = `
+    <div class="output-placeholder" id="placeholder">
+      <div class="big-icon">⚡</div>
+      <div>Press <strong style="color:var(--text)">▶ Run</strong> to execute</div>
+      <div style="opacity:0.5">Powered by Judge0</div>
+    </div>`;
+  document.getElementById('execStats').style.display = 'none';
+  setStatus('', 'Ready');
+  onCodeInput();
+}
+
+function esc(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ─── RESIZE ────────────────────────────────────────────────────────
+function setupResize() {
+  const handle = document.getElementById('resizeHandle');
+  const editor = document.getElementById('editorPanel');
+  const right = document.getElementById('rightPanel');
+  let dragging = false, startX, startEditorW, startRightW;
+
+  handle.addEventListener('mousedown', e => {
+    dragging = true;
+    startX = e.clientX;
+    startEditorW = editor.offsetWidth;
+    startRightW = right.offsetWidth;
+    handle.classList.add('dragging');
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+  });
+
+  document.addEventListener('mousemove', e => {
+    if (!dragging) return;
+    const dx = e.clientX - startX;
+    const newEW = Math.max(200, startEditorW + dx);
+    const newRW = Math.max(200, startRightW - dx);
+    editor.style.flex = 'none';
+    editor.style.width = newEW + 'px';
+    right.style.width = newRW + 'px';
+  });
+
+  document.addEventListener('mouseup', () => {
+    dragging = false;
+    handle.classList.remove('dragging');
+    document.body.style.cursor = '';
+    document.body.style.userSelect = '';
+  });
+}
+
+// Keyboard shortcut Ctrl+Enter / Cmd+Enter
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+    e.preventDefault();
+    runCode();
+  }
+});
+
+// --- Theme helpers: persist selection in localStorage and apply by setting data-theme on <html>
+function applyTheme(theme) {
+  if (theme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+  else document.documentElement.removeAttribute('data-theme');
+  const btn = document.getElementById('themeToggle');
+  if (btn) btn.textContent = theme === 'dark' ? '☀️' : '🌙';
+}
+
+function setTheme(theme) {
+  localStorage.setItem('pv_theme', theme);
+  applyTheme(theme);
+}
+
+function toggleTheme() {
+  const current = localStorage.getItem('pv_theme') || 'light';
+  const next = current === 'dark' ? 'light' : 'dark';
+  setTheme(next);
+  showToast(next === 'dark' ? 'Dark theme enabled' : 'Light theme enabled');
+}
+
+// Initialize theme from storage (or prefer OS setting)
+function initTheme() {
+  const saved = localStorage.getItem('pv_theme');
+  if (saved) { applyTheme(saved); return; }
+  // prefer OS dark mode if no saved setting
+  const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  applyTheme(prefersDark ? 'dark' : 'light');
+}
+
+initTheme();
+init();
+</script>
+</body>
+</html>
